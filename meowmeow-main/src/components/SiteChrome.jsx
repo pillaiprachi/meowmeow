@@ -7,7 +7,7 @@ export function SiteHeader({home, catalog, checkout}) {
   const homeLink = home ? '#top' : '/curva';
 
   return (
-    <header id="nav" className={`site-header${home ? ' site-header--fixed site-header--over-hero' : ''}`}>
+    <header id="nav" className={`site-header${home ? ' site-header--fixed site-header--over-hero' : catalog ? ' site-header--sticky' : ''}`}>
       <nav className="site-links" aria-label="Main">
         <a href={homeLink} aria-current={home ? 'page' : undefined}>HOME</a>
         <a href="/catalog" aria-current={catalog ? 'page' : undefined}>CATALOG</a>

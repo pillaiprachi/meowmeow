@@ -2,14 +2,18 @@ import THREE from '../vendor/three.r128.min.cjs';
 
 import {PRODUCTS} from '../shop/store';
 
-const profiles = [
-  {blade:[[16,43,118],[100,38,124],[240,29,127],[350,24,127],[500,18,130],[610,13,132],[730,8,135],[794,71,71]], tail:[[16,45,118],[105,69,141],[200,107,169],[258,129,190],[410,186,242],[560,238,299],[578,244,291],[596,282,282]], silk:"#182530"},
-  {blade:[[16,31,104],[100,28,106],[240,24,108],[350,20,109],[510,15,111],[635,11,114],[734,9,116],[789,63,63]], tail:[[16,30,104],[112,55,106],[220,87,138],[330,118,172],[470,162,215],[644,215,272],[662,220,265],[682,255,255]], silk:"#4d5b2b"},
-  {blade:[[16,43,119],[100,38,125],[240,29,126],[350,24,126],[510,17,129],[635,11,131],[730,7,132],[796,71,71]], tail:[[16,45,119],[105,71,141],[200,109,169],[259,130,190],[410,188,244],[561,239,301],[586,247,293],[605,283,283]], silk:"#262523"},
-  {blade:[[16,43,117],[100,39,122],[240,30,124],[350,24,125],[510,17,128],[635,11,131],[733,8,133],[795,72,72]], tail:[[16,45,117],[105,71,141],[200,109,170],[259,130,189],[410,187,241],[560,239,298],[579,245,290],[597,282,282]], silk:"#851e27"},
-  {blade:[[16,29,105],[88,26,107],[237,22,108],[342,19,109],[512,15,112],[618,12,115],[744,8,118],[803,64,64]], tail:[[16,29,105],[104,55,108],[199,72,130],[334,116,171],[467,158,213],[656,215,275],[677,222,265],[696,254,254]], silk:"#e05d27"},
-  {blade:[[16,43,117],[102,37,120],[248,30,124],[354,24,127],[487,19,129],[618,13,131],[741,8,133],[803,70,70]], tail:[[16,44,117],[88,61,134],[181,87,161],[268,128,189],[397,176,234],[566,235,298],[590,248,288],[605,279,279]], silk:"#9f5776"},
-];
+// Blade and tail outlines ([y, left, right] in cutout pixels) and the silk-atlas column, by product.
+// Keyed by product so the rack order can change without remapping geometry or texture.
+const profiles = {
+  'l-istante': {column: 0, blade:[[16,43,118],[100,38,124],[240,29,127],[350,24,127],[500,18,130],[610,13,132],[730,8,135],[794,71,71]], tail:[[16,45,118],[105,69,141],[200,107,169],[258,129,190],[410,186,242],[560,238,299],[578,244,291],[596,282,282]], silk:"#182530"},
+  'la-corsa': {column: 1, blade:[[16,31,104],[100,28,106],[240,24,108],[350,20,109],[510,15,111],[635,11,114],[734,9,116],[789,63,63]], tail:[[16,30,104],[112,55,106],[220,87,138],[330,118,172],[470,162,215],[644,215,272],[662,220,265],[682,255,255]], silk:"#4d5b2b"},
+  'il-controllo': {column: 2, blade:[[16,43,119],[100,38,125],[240,29,126],[350,24,126],[510,17,129],[635,11,131],[730,7,132],[796,71,71]], tail:[[16,45,119],[105,71,141],[200,109,169],[259,130,190],[410,188,244],[561,239,301],[586,247,293],[605,283,283]], silk:"#262523"},
+  'il-ritmo': {column: 3, blade:[[16,43,117],[100,39,122],[240,30,124],[350,24,125],[510,17,128],[635,11,131],[733,8,133],[795,72,72]], tail:[[16,45,117],[105,71,141],[200,109,170],[259,130,189],[410,187,241],[560,239,298],[579,245,290],[597,282,282]], silk:"#851e27"},
+  'nadal-orange': {column: 4, blade:[[16,29,105],[88,26,107],[237,22,108],[342,19,109],[512,15,112],[618,12,115],[744,8,118],[803,64,64]], tail:[[16,29,105],[104,55,108],[199,72,130],[334,116,171],[467,158,213],[656,215,275],[677,222,265],[696,254,254]], silk:"#e05d27"},
+  'dusty-rose': {column: 5, blade:[[16,43,117],[102,37,120],[248,30,124],[354,24,127],[487,19,129],[618,13,131],[741,8,133],[803,70,70]], tail:[[16,44,117],[88,61,134],[181,87,161],[268,128,189],[397,176,234],[566,235,298],[590,248,288],[605,279,279]], silk:"#9f5776"},
+  'il-capitano': {column: 6, blade:[[16,28,104],[100,25,106],[240,22,108],[350,19,108],[500,15,111],[610,11,114],[737,8,117],[793,63,63]], tail:[[16,29,104],[105,50,98],[200,79,129],[260,97,148],[410,143,197],[646,214,275],[666,221,265],[685,254,254]], silk:"#5d4045"},
+  'il-ferro': {column: 7, blade:[[16,28,104],[100,25,106],[240,22,108],[350,19,108],[500,15,111],[610,11,114],[737,8,117],[793,63,63]], tail:[[16,29,104],[105,50,98],[200,79,129],[260,97,148],[410,143,197],[646,214,275],[666,221,265],[685,254,254]], silk:"#181819"}
+};
 const atlasSize = 2048;
 const columns = 9;
 const creaseAcross = Float32Array.from({length: columns}, (_, c) => {
@@ -56,11 +60,11 @@ const constraintKernel = (() => {
   }
 })();
 
-function prepareConstraintPass(index, points, links) {
+function prepareConstraintPass(index, count, points, links) {
   if (!constraintKernel) return null;
   const buffer = constraintKernel.memory.buffer;
   const alignment = Float32Array.BYTES_PER_ELEMENT;
-  const stride = Math.floor(buffer.byteLength / profiles.length / alignment) * alignment;
+  const stride = Math.floor(buffer.byteLength / count / alignment) * alignment;
   if (points.byteLength + links.byteLength > stride) return null;
   const base = stride * index, start = base + points.byteLength;
   const scratch = new Float32Array(buffer, base, points.length);
@@ -79,7 +83,7 @@ function prepareConstraintPass(index, points, links) {
 }
 
 class SilkStrip {
-  constructor(profile, index, scale, slot) {
+  constructor(profile, index, tieCount, scale, slot) {
     this.scale = scale;
     this.origin = (profile.blade[0][1] + profile.blade[0][2]) / 2;
     this.rows = [];
@@ -98,6 +102,9 @@ class SilkStrip {
         angle: t * Math.PI, uv: 800 + t * 63, pinned: true
       });
     }
+    // Start at the crown of the rail, retaining the front shoulder and blade.
+    this.frontRow = rearRows.length + 6;
+    this.frontIndex = this.frontRow * (columns - 1) * 6;
     frontRows.forEach(y => this.addHangingRow(profile.blade, y, true));
 
     const count = this.rows.length * columns;
@@ -119,7 +126,7 @@ class SilkStrip {
         this.rest[i * 3 + 2] = row.pinned ? -Math.cos(row.angle) * radius :
           row.z + crown * (row.front ? 2.1 : 1.2) * row.fullness;
         this.invMass[i] = row.pinned ? 0 : row.front ? .68 : 1.15;
-        this.uv[i * 2] = (4.5 + 248 * index + 159 * u) / atlasSize;
+        this.uv[i * 2] = (4.5 + 248 * profile.column + 159 * u) / atlasSize;
         this.uv[i * 2 + 1] = 1 - (row.uv + .5) / atlasSize;
         if (r && c) {
           const a = i - columns - 1, b = i - columns;
@@ -135,7 +142,7 @@ class SilkStrip {
     this.layerShade = new Float32Array(count);
     this.indices = indices;
     this.links = this.buildLinks();
-    const compiledPass = prepareConstraintPass(index, this.points, this.links);
+    const compiledPass = prepareConstraintPass(index, tieCount, this.points, this.links);
     if (compiledPass) this.solveLinks = compiledPass;
     this.reset(slot);
   }
@@ -189,12 +196,13 @@ class SilkStrip {
     return new Float32Array(links);
   }
 
+  placeRest(points, slot) {
+    points.set(this.rest);
+    for (let i = 0; i < points.length; i += 3) points[i] += slot;
+  }
+
   reset(slot) {
-    for (let i = 0; i < this.points.length; i += 3) {
-      this.points[i] = this.rest[i] + slot;
-      this.points[i + 1] = this.rest[i + 1];
-      this.points[i + 2] = this.rest[i + 2];
-    }
+    this.placeRest(this.points, slot);
     this.previous.set(this.points);
   }
 
@@ -480,10 +488,10 @@ function makeCanvasRenderer(row) {
   };
   atlas.src = '/rack-assets/silk-atlas.webp';
 
-  function paint(cloth) {
-    const points = cloth.points, uv = cloth.uv, triangles = cloth.indices;
+  function paint(cloth, points, firstIndex) {
+    const uv = cloth.uv, triangles = cloth.indices;
     const width = frame.width, height = frame.height, rgba = frame.data;
-    for (let t = 0; t < triangles.length; t += 3) {
+    for (let t = firstIndex; t < triangles.length; t += 3) {
       const a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
       const i = 3 * a, j = 3 * b, k = 3 * c;
       const x = points[i] * scale, z = points[i + 2], y = (points[i + 1] - .075 * z) * scale;
@@ -547,13 +555,15 @@ function makeCanvasRenderer(row) {
           y * canvas.width + Math.ceil(left * scale), y * canvas.width + Math.floor(right * scale));
       }
     },
-    draw(ties) {
+    draw(ties, frontOnly = false) {
       if (!frame || !pixels) return;
       depth.set(rodDepth);
       frame.data.fill(0);
-      for (const tie of ties) paint(tie.cloth);
+      for (const tie of ties) {
+        paint(tie.cloth, frontOnly ? tie.restPoints : tie.cloth.points, frontOnly ? tie.cloth.frontIndex : 0);
+      }
       context.putImageData(frame, 0, 0);
-      drawWallShadow(shadowContext, ties, w, h);
+      if (!frontOnly) drawWallShadow(shadowContext, ties, w, h);
     }
   };
 }
@@ -630,16 +640,30 @@ function makeRenderer(row) {
         meshes[i] = mesh;
       });
     },
-    draw(ties) {
+    isolate(index, firstIndex) {
+      meshes[index].geometry.setDrawRange(firstIndex, Infinity);
+      meshes.forEach((mesh, i) => { mesh.visible = index === i; });
+      renderer.render(scene, camera);
+    },
+    restore() {
+      meshes.forEach(mesh => {
+        mesh.geometry.setDrawRange(0, Infinity);
+        mesh.visible = true;
+      });
+    },
+    draw(ties, neutral = false) {
       if (!width || !height) return;
-      drawWallShadow(shadowContext, ties, width, height);
+      if (!neutral) drawWallShadow(shadowContext, ties, width, height);
       ties.forEach((tie, i) => {
         const geom = meshes[i].geometry;
-        tie.cloth.solveLayers(true);
-        geom.attributes.occlusion.array.set(tie.cloth.layerShade);
+        if (neutral) geom.attributes.occlusion.array.fill(0);
+        else {
+          tie.cloth.solveLayers(true);
+          geom.attributes.occlusion.array.set(tie.cloth.layerShade);
+        }
         geom.attributes.occlusion.needsUpdate = true;
         const position = geom.attributes.position;
-        const points = tie.cloth.points;
+        const points = neutral ? tie.restPoints : tie.cloth.points;
         for (let p = 0; p < position.count; p++) {
           const z = points[3 * p + 2];
           const col = p % columns;
@@ -670,55 +694,11 @@ function makeRenderer(row) {
   };
 }
 
-function paintRailReflections(row) {
-  const texture = document.createElement('canvas');
-  texture.width = 1024;
-  texture.height = 64;
-  const context = texture.getContext('2d');
-  if (!context) return;
-
-  const ramp = context.createLinearGradient(0, 0, 0, texture.height);
-  ramp.addColorStop(0, '#5a6269');
-  ramp.addColorStop(.12, '#d1d9db');
-  ramp.addColorStop(.25, '#fbf9f1');
-  ramp.addColorStop(.38, '#9eabb3');
-  ramp.addColorStop(.51, '#353e48');
-  ramp.addColorStop(.67, '#bac2c5');
-  ramp.addColorStop(.78, '#e9e7df');
-  ramp.addColorStop(1, '#515d68');
-  context.fillStyle = ramp;
-  context.fillRect(0, 0, 1, texture.height);
-  const colors = context.getImageData(0, 0, 1, texture.height).data;
-  const reflection = context.createImageData(texture.width, texture.height);
-
-  // Bend the reflected bands through the middle and keep the cylinder's rim straight.
-  for (let y = 0; y < texture.height; y++) {
-    const vertical = y / (texture.height - 1);
-    const edgeFade = Math.sin(vertical * Math.PI);
-    for (let x = 0; x < texture.width; x++) {
-      const along = x / texture.width * Math.PI * 2;
-      const swell = Math.sin(along * 5.7 + vertical * 4.2);
-      const ripple = Math.sin(along * 12.4 - vertical * 6 + swell * 1.7);
-      const warped = vertical + edgeFade * (.18 * swell + .075 * ripple);
-      const color = Math.round(clamp(warped, 0, 1) * (texture.height - 1)) * 4;
-      const pixel = (y * texture.width + x) * 4;
-      reflection.data[pixel] = colors[color];
-      reflection.data[pixel + 1] = colors[color + 1];
-      reflection.data[pixel + 2] = colors[color + 2];
-      reflection.data[pixel + 3] = 255;
-    }
-  }
-
-  context.putImageData(reflection, 0, 0);
-  row.style.setProperty('--rail-reflections', `url("${texture.toDataURL()}")`);
-}
-
 export function mountTieRack(section, onInspect, onActive) {
   const row = section.querySelector('#row');
   const rw = section.querySelector('#rw');
   const listeners = new AbortController();
   const {signal} = listeners;
-  paintRailReflections(row);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const rack = makeRenderer(row);
   const ties = [...row.querySelectorAll('.rack-item')].map(hanger => {
@@ -748,7 +728,7 @@ export function mountTieRack(section, onInspect, onActive) {
   }, {signal});
 
   ties.forEach((tie, i) => {
-    tie.profile = profiles[i];
+    tie.profile = profiles[tie.id];
     tie.origin = (tie.profile.blade[0][1] + tie.profile.blade[0][2]) / 2;
     tie.base = boundsFor(tie.profile);
     tie.wrist = tie.aim = tie.approach = 0;
@@ -811,13 +791,16 @@ export function mountTieRack(section, onInspect, onActive) {
       const oldSlot = tie.slot;
       tie.slot = height ? tie.slot + rest - tie.rest : rest;
       tie.rest = rest;
+      tie.hanger.style.setProperty('--rest-slot', `${rest}px`);
       tie.min = railLeft + Math.max(21 + tie.shoulder, tie.left - 2);
       tie.max = railRight - Math.max(21 + tie.shoulder, tie.right - 2);
       x += tie.left + tie.right + gap;
       if (rack) {
-        const cloth = new SilkStrip(tie.profile, ties.indexOf(tie), scale, tie.slot);
+        const cloth = new SilkStrip(tie.profile, ties.indexOf(tie), ties.length, scale, tie.slot);
         if (tie.cloth) cloth.rebase(tie.cloth, oldSlot, tie.slot);
         tie.cloth = cloth;
+        tie.restPoints = new Float32Array(cloth.rest.length);
+        cloth.placeRest(tie.restPoints, rest);
       }
     });
     if (rack) {
@@ -849,6 +832,7 @@ export function mountTieRack(section, onInspect, onActive) {
   }
 
   function select() {
+    if (row.classList.contains('in-flight')) return;
     const next = hover >= 0 ? hover : focus >= 0 ? focus : touch;
     if (next === active) return;
     if (frame && !reduced.matches) advanceTo(performance.now());
@@ -911,6 +895,32 @@ export function mountTieRack(section, onInspect, onActive) {
     if (rack && atlasReady) rack.draw(ties);
   }
 
+  // The traveling blades use the fitted rest geometry, independent of the rack simulation.
+  row.addEventListener('captureblades', ({detail}) => {
+    if (!rack || !atlasReady || !height) return;
+    if (rack.isolate) rack.draw(ties, true);
+    try {
+      ties.forEach((tie, index) => {
+        if (rack.isolate) rack.isolate(index, tie.cloth.frontIndex);
+        else rack.draw([tie], true);
+        let left = width, right = 0, top = Infinity, bottom = -Infinity;
+        const points = tie.restPoints;
+        for (let j = tie.cloth.frontRow * columns * 3; j < points.length; j += 3) {
+          left = Math.min(left, points[j]);
+          right = Math.max(right, points[j]);
+          const projectedY = points[j + 1] - .075 * points[j + 2];
+          top = Math.min(top, projectedY);
+          bottom = Math.max(bottom, projectedY);
+        }
+        detail(tie.id, rack.canvas, Math.max(0, Math.floor(left) - 3),
+          Math.min(width, Math.ceil(right) + 3), rack.canvas.width / width, tie.rest, top, bottom);
+      });
+    } finally {
+      rack.restore?.();
+      rack.draw(ties);
+    }
+  }, {signal});
+
   function advanceTo(now) {
     if (now <= lastTime) return;
     // Account for input between paints, including handoffs on a busy frame.
@@ -924,6 +934,7 @@ export function mountTieRack(section, onInspect, onActive) {
 
   function tick() {
     frame = 0;
+    if (row.classList.contains('in-flight')) return;
     advanceTo(performance.now());
     draw();
     const moving = ties.some(tie =>
@@ -932,7 +943,31 @@ export function mountTieRack(section, onInspect, onActive) {
     if (quiet < 12 && onscreen) frame = requestAnimationFrame(tick);
   }
 
+  row.addEventListener('clothseated', () => {
+    hover = focus = touch = -1;
+    wake();
+  }, {signal});
+  row.addEventListener('clothexit', () => {
+    cancelAnimationFrame(frame);
+    frame = lastTime = accumulator = quiet = 0;
+    pointer = null;
+    hover = focus = touch = -1;
+    if (active >= 0) onActive(null);
+    active = -1;
+    ties.forEach(tie => {
+      tie.slot = tie.target = tie.rest;
+      tie.wrist = tie.aim = tie.approach = 0;
+      tie.load = tie.guideLoad = tie.pressure = tie.compression = tie.v = tie.pull = tie.pullV = 0;
+      tie.contactY = rodY;
+      tie.contactSide = 1;
+      tie.cloth?.reset(tie.rest);
+      tie.hanger.classList.remove('is-active');
+    });
+    draw();
+  }, {signal});
+
   function wake() {
+    if (row.classList.contains('in-flight')) return;
     if (reduced.matches) {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
@@ -959,13 +994,14 @@ export function mountTieRack(section, onInspect, onActive) {
   }
 
   rw.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch' || product >= 0) return;
+    if (event.pointerType === 'touch' || product >= 0 || row.classList.contains('in-flight')) return;
     const {clientX: x, clientY: y} = event;
     if (pointer && Math.hypot(x - pointer.x, y - pointer.y) < 5) return;
     const previousX = pointer?.x;
     pointer = {x, y};
     const bounds = row.getBoundingClientRect();
-    const localX = x - bounds.left, localY = y - bounds.top;
+    const displayScale = bounds.width / width;
+    const localX = (x - bounds.left) / displayScale, localY = (y - bounds.top) / displayScale;
     const overTie = localY >= 7 && localY <= height + 28;
     const next = overTie ? ties.findIndex((tie, i) =>
       localX >= tie.slot - tie.left + (i === hover ? 0 : 5) &&

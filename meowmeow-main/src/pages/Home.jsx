@@ -33,6 +33,18 @@ function Intro() {
 }
 
 export function Home() {
+  useLayoutEffect(() => {
+    // The bundle mounts the long homepage after native reload restoration.
+    const navigation = performance.getEntriesByType('navigation')[0];
+    const saved = Number(sessionStorage.getItem('curva-home-scroll'));
+    if (navigation?.type === 'reload' && Number.isFinite(saved)) {
+      window.scrollTo({top: saved, behavior: 'instant'});
+    }
+    const remember = () => sessionStorage.setItem('curva-home-scroll', String(scrollY));
+    window.addEventListener('pagehide', remember);
+    return () => window.removeEventListener('pagehide', remember);
+  }, []);
+
   return (
     <>
       <Intro />

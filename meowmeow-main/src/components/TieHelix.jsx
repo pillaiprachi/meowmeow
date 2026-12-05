@@ -1,20 +1,6 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {PRODUCTS} from '../shop/store';
 import {mountHelix} from '../motion/helix';
-
-// Each tie appears three times so the spiral reads as two full turns.
-const COPIES = 3;
-
-// The six cutouts, in the same order as the rack and PRODUCTS.
-
-const TIE_IMAGES = [
-  '/helix-assets/navy.webp',
-  '/helix-assets/red.webp',
-  '/helix-assets/black.webp',
-  '/helix-assets/red.webp',
-  '/helix-assets/orange.webp',
-  '/helix-assets/pink.webp'
-];
 
 export function TieHelix({onInspect}) {
   const section = useRef(null);
@@ -22,13 +8,8 @@ export function TieHelix({onInspect}) {
   const inspect = useRef(onInspect);
   inspect.current = onInspect;
   const ties = useMemo(() => Object.entries(PRODUCTS)
-    .slice(0, TIE_IMAGES.length)
-    .map(([id, product], index) => ({
-      id,
-      name: product.name,
-      image: TIE_IMAGES[index],
-      // No close-up photos yet, so the floating images are crops of the tie's knot and tip.
-      details: []
+    .map(([id, product]) => ({
+      id, name: product.name, image: `/helix-assets/${id}-blade.webp`,
     })), []);
   const [current, setCurrent] = useState(null);
 
@@ -44,7 +25,7 @@ export function TieHelix({onInspect}) {
     else location.assign(`/?tie=${encodeURIComponent(tie.id)}#rack`);
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     controls.current = mountHelix(section.current, {
       ties,
       onSettle: setCurrent,
@@ -54,7 +35,6 @@ export function TieHelix({onInspect}) {
     return () => controls.current.dispose();
   }, [ties]);
 
-  const slots = Array.from({length: ties.length * COPIES}, (_, slot) => ties[slot % ties.length]);
   const tie = current == null ? null : ties[current];
 
   return (
@@ -66,18 +46,13 @@ export function TieHelix({onInspect}) {
       <div className="hx-stage" tabIndex={0} role="group" aria-roledescription="carousel"
         aria-label="Ties. Use the left and right arrow keys to turn, Enter to open.">
         <div className="hx-ring">
-          {slots.map((item, slot) => {
-            const primary = slot < ties.length;
-            return (
-              <button key={slot} type="button" className="hx-tie" tabIndex={-1}
-                aria-hidden={primary ? undefined : true} aria-label={primary ? item.name : undefined}>
-                <img src={item.image} alt="" draggable="false" />
-              </button>
-            );
-          })}
+          {ties.map(item => (
+            <button key={item.id} data-id={item.id} type="button" className="hx-tie" tabIndex={-1} aria-label={item.name}>
+              <img src={item.image} alt="" draggable="false" />
+              <canvas aria-hidden="true" />
+            </button>
+          ))}
         </div>
-        <div className="hx-float" aria-hidden="true" />
-        <div className="hx-float" aria-hidden="true" />
         <div className="hx-caption">
           <b>{tie?.name}</b>
           <button type="button" className="cta" tabIndex={tie ? 0 : -1}

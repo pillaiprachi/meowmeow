@@ -5,16 +5,22 @@ import {ArchiveOverlay} from './ArchiveOverlay';
 
 const formatNumber = number => String(number).padStart(2, '0');
 
+export function getChapterGalleryPhotos({feature, products, photos, galleryFiles}) {
+  const prints = [feature, ...products.map(({id, photo}) => [...photo.slice(0, 3), PRODUCTS[id].name]), ...photos];
+  return galleryFiles ? prints.filter(([src]) => galleryFiles.includes(src.split('/').at(-1))) : prints;
+}
+
 export function ArchiveGallery({chapter, ...overlay}) {
   const viewport = useRef(null);
   const carousel = useRef(null);
   const [index, setIndex] = useState(0);
-  const photos = useMemo(() => [chapter.feature, ...chapter.products.map(({id, photo}) => [...photo.slice(0, 3), PRODUCTS[id].name]), ...chapter.photos], [chapter]);
+  const photos = useMemo(() => getChapterGalleryPhotos(chapter), [chapter]);
 
   useLayoutEffect(() => {
-    carousel.current = mountGallery(viewport.current, photos, setIndex);
+    const previews = new Set([chapter.feature[0], ...chapter.products.map(({photo}) => photo[0])]);
+    carousel.current = mountGallery(viewport.current, photos, setIndex, previews);
     return () => carousel.current.dispose();
-  }, [photos]);
+  }, [chapter, photos]);
 
   function handleKey(event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;

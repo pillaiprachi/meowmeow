@@ -2,19 +2,30 @@ import {galleryMedia} from './product-media.js';
 
 export const SHOP = { domain: 'curva.world', checkoutEnabled: false };
 
-// Prices in euro cents, including French VAT (20%).
+// Collection order: the lineup, spiral and rack all follow it.
+// Prices in euro cents, including French VAT (20%). `null` marks commercial details that are not yet confirmed.
 const products = {
   'l-istante': {n: 'Nº01', name: 'L’Istante', price: 5900, img: '/rack-assets/maradona-cutout.webp', imageWidth: 310, spec: '100% silk · 16mm twill', variantId: null},
   'la-corsa': {n: 'Nº02', name: 'La Corsa', price: 5900, img: '/rack-assets/r9-cutout.webp', imageWidth: 284, spec: '100% silk · 16mm twill', variantId: null},
+  // Name, colour and print subject from CURVA_Il_Capitano_Totti_Bordeaux_Tie.png. Number, price, spec and variant are unconfirmed.
+  'il-capitano': {n: null, name: 'Il Capitano', price: null, img: '/rack-assets/il-capitano-cutout.webp', imageWidth: 283, spec: null, variantId: null,
+    alt: 'Il Capitano, a full-length bordeaux tie printed with Totti volleying a football'},
   'il-controllo': {n: 'Nº03', name: 'Il Controllo', price: 5900, img: '/lookbook-assets/il-controllo.webp', imageWidth: 310, spec: '100% silk · 16mm twill', variantId: null},
   'il-ritmo': {n: 'Nº04', name: 'Il Ritmo', price: 5900, img: '/lookbook-assets/il-ritmo.webp', imageWidth: 306, spec: '100% silk · 16mm twill', variantId: null},
   'nadal-orange': {n: 'Nº07', name: 'Nadal Orange', price: null, img: '/rack-assets/nadal-orange-cutout.webp', imageWidth: 279, spec: 'Silk tie', variantId: null},
+  // Name, colour and print subject from CURVA_Il_Ferro_Tyson_Black_Tie.png. Number, price, spec and variant are unconfirmed.
+  'il-ferro': {n: null, name: 'Il Ferro', price: null, img: '/rack-assets/il-ferro-cutout.webp', imageWidth: 283, spec: null, variantId: null,
+    alt: 'Il Ferro, a full-length black tie printed with Tyson standing over a fallen opponent in the ring'},
   'dusty-rose': {n: 'Nº08', name: 'Dusty Rose', price: null, img: '/rack-assets/dusty-rose-cutout.webp', imageWidth: 307, spec: 'Silk tie', variantId: null}
 };
 
 export const PRODUCTS = Object.fromEntries(Object.entries(products).map(([id, product]) => [
   id, {...product, media: product.media ?? galleryMedia(id, product)}
 ]));
+
+export const specText = tie => tie.spec ?? 'Specification pending';
+// Accessible and visible label: catalogue number when one is assigned, then the name.
+export const tieLabel = tie => tie.n ? `${tie.n} ${tie.name}` : tie.name;
 
 export const MAX_QTY = 5;
 const KEY = 'curva-bag-v1';

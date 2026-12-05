@@ -3,7 +3,7 @@ import {gsap, reducedMotion, ARCHIVE_EASE} from './archive';
 const wrap = (index, count) => ((index % count) + count) % count;
 const clamp = gsap.utils.clamp;
 
-export function mountGallery(viewport, photos, onSettled) {
+export function mountGallery(viewport, photos, onSettled, previews) {
   const slots = [...viewport.querySelectorAll('.archive-gallery-slot')].map(node => ({node, image: node.querySelector('img')}));
   const controller = new AbortController();
   const {signal} = controller;
@@ -34,7 +34,7 @@ export function mountGallery(viewport, photos, onSettled) {
       slot.node.style.visibility = 'visible';
       const photoIndex = wrap(index, count);
       const [file, width, height] = photos[photoIndex];
-      const src = smallImages && photoIndex < 3 ? file.replace('.webp', '-640.webp') : file;
+      const src = smallImages && previews.has(file) ? file.replace('.webp', '-640.webp') : file;
       if (slot.src !== src) {
         slot.src = src;
         slot.node.removeAttribute('data-missing');

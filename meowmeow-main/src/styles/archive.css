@@ -51,6 +51,9 @@
 .archive-hero-parallax { scale: 1.055; }
 .archive-hero img, .archive-card-photo img { display: block; object-fit: cover; }
 .archive-card-photo img { object-position: center 18%; }
+#chapter-1 .archive-card-photo { --archive-card-hover-y: 0px; }
+#chapter-1 .archive-card-photo img { object-position: center top; }
+#chapter-1 .archive-card-photo :is(.archive-image-inner, img) { transform-origin: center top; }
 .archive-image-error { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; font-size: .8rem; color: var(--ink-muted); }
 .archive-products { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; list-style: none; padding: 0; margin: 0; gap: var(--archive-gap); }
 .archive-product { min-width: 0; scroll-margin-top: 15vh; }
@@ -107,7 +110,7 @@
 .archive-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; border-top: 1px solid var(--rule); padding-top: 17px; margin-top: clamp(42px, 5.8vw, 94px); }
 .archive-end a { min-height: 44px; display: flex; align-items: center; gap: 7px; }
 
-html:has(body.campaign-page) { scrollbar-gutter: stable; }
+html:has(body.campaign-page) { scrollbar-gutter: stable; scroll-padding-top: var(--site-header-height); }
 html:has(.archive-overlay--gallery[open]) { background: #27241f; }
 .archive-lock, .archive-lock body { overflow: hidden; }
 .archive-overlay {
@@ -204,7 +207,7 @@ html:has(.archive-overlay--gallery[open]) { background: #27241f; }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   .archive-card-photo img { transition: transform .48s cubic-bezier(.2,.77,.26,1); }
   .archive-card-arrow, .archive-card-caption h3, .archive-gallery-icon { transition: transform .33s cubic-bezier(.2,.77,.26,1), color .22s, background-color .22s; }
-  .archive-card:hover .archive-card-photo img { transform: translate(calc(var(--aim-x, 0) * 4px), calc(var(--aim-y, 0) * 4px)) scale(1.055); }
+  .archive-card:hover .archive-card-photo img { transform: translate(calc(var(--aim-x, 0) * 4px), calc(var(--aim-y, 0) * var(--archive-card-hover-y, 4px))) scale(1.055); }
   .archive-card:hover .archive-card-arrow { transform: translate(3px, -3px); }
   .archive-card:hover h3 { transform: translateX(4px); }
   .archive-gallery-trigger:hover .archive-gallery-icon { transform: translate(calc(var(--aim-x, 0) * 4px), calc(var(--aim-y, 0) * 3px)); }

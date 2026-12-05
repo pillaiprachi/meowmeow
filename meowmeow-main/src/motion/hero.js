@@ -191,20 +191,28 @@ export function mountHero(canvas, heroSection, siteNav, onStage) {
   scene.add(cloth);
   let mobile = false, pointerX = 0, pointerY = 0, tiltX = 0, tiltY = 0, progress = 0;
 
+  let sectionTop, sectionHeight, viewHeight;
   function resize() {
     // Use the canvas's real size (100svh), not innerHeight, so mobile browser bars don't stretch it.
     const width = canvas.clientWidth, height = canvas.clientHeight, header = siteNav.offsetHeight;
     if (!width || !height) return;
+    sectionTop = heroSection.getBoundingClientRect().top + scrollY;
+    sectionHeight = heroSection.offsetHeight;
+    viewHeight = height;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     mobile = width < 760;
+    // Project the formed shader blade into the sticky canvas pixel space.
+    const visibleHeight = 2 * 10.4 * Math.tan(camera.fov * Math.PI / 360);
+    heroSection.style.setProperty('--formed-height', 5.6 * (mobile ? .95 : 1) * height / visibleHeight);
     uniforms.uDrapeFit.value = Math.min(Math.max(.35, 1 - header / height), width / height * (mobile ? 1 : .51));
     const openingScale = drapeScale * height / 212 * (mobile ? .6 : 1);
     uniforms.uDrapeShift.value = -.5 * header / openingScale;
   }
   const sizing = new ResizeObserver(resize);
   sizing.observe(canvas);
+  sizing.observe(heroSection);
   resize();
   window.addEventListener('pointermove', event => {
     pointerX = event.clientX / innerWidth - .5;
@@ -217,28 +225,21 @@ export function mountHero(canvas, heroSection, siteNav, onStage) {
     frame = requestAnimationFrame(draw);
     const dt = Math.min((now - last) / 1000, .1);
     last = now;
-    const {top, bottom, height} = heroSection.getBoundingClientRect();
-    if (bottom < 0 || top > innerHeight) return;
-
-    const view = canvas.clientHeight || innerHeight;
-    const scroll = clamp(-top / (height - view));
-    // The same easing at 60 Hz and 120 Hz.
-    progress = reduced.matches ? scroll : lerp(progress, scroll, 1 - Math.exp(-dt * 4.4));
-    // One change at a time, with a pause between each:
-    // the silk settles, folds into the tie, takes the print, then the close-up.
+    const offset = scrollY - sectionTop;
+    if (offset > sectionHeight || offset < -viewHeight) return;
+    progress = clamp(offset / (sectionHeight - viewHeight));
     const calm = ss(.06, .22, progress);
     const shape = ss(.14, .40, progress);
     const print = ss(.50, .72, progress);
-    const zoom = ss(.82, .97, progress);
+    const flat = 1 - ss(.66, .72, progress);
     const time = reduced.matches ? 0 : (now - start) / 1000;
     uniforms.uT.value = time;
     uniforms.uS.value = shape;
-    uniforms.uA.value = lerp(1, .1, calm);
+    uniforms.uA.value = lerp(1, .1, calm) * flat;
     uniforms.uPr.value = print;
 
-    const cameraY = mobile ? -1.85 * ss(.70, .90, progress) : -1.1 * zoom;
-    camera.position.set(0, cameraY, lerp(lerp(8.2, 10.4, shape), mobile ? 7.2 : 6.4, zoom));
-    camera.lookAt(0, cameraY, 0);
+    camera.position.set(0, 0, lerp(8.2, 10.4, shape));
+    camera.lookAt(0, 0, 0);
     cloth.position.x = mobile ? 0 : lerp(.5, 0, shape);
     cloth.scale.setScalar(mobile ? lerp(.6, .95, shape) : 1);
     // A gentle, smoothed response to the pointer so it doesn't compete with the scroll.
@@ -250,7 +251,8 @@ export function mountHero(canvas, heroSection, siteNav, onStage) {
       tiltX * .18 + Math.sin(time * .2) * .05 * (1 - shape),
       Math.sin(time * .5) * .012 * shape - .03 * (1 - shape)
     );
-    renderer.render(scene, camera);
+    cloth.rotation.set(cloth.rotation.x * flat, cloth.rotation.y * flat, cloth.rotation.z * flat);
+    if (canvas.style.opacity !== '0') renderer.render(scene, camera);
 
     const nextStage = progress < .14 ? 0 : progress < .50 ? 1 : progress < .82 ? 2 : 3;
     if (nextStage !== stage) {

@@ -2,6 +2,10 @@ export const catalogChapters = [
   {
     id: 'chapter-1',
     title: 'Chapter 1',
+    galleryFiles: [
+      'img-9287.webp', 'img-9253.webp', 'img-9120.webp', 'img-9298.webp', 'img-9179.webp',
+      'img-9114.webp', 'img-9127.webp', 'img-9200.webp', 'img-9163.webp',
+    ],
     feature: ["/catalog-assets/chapter-1/img-9306.webp", 1440, 960, "La Corsa against a pale pink shirt beside a green bicycle"],
     products: [
       {
@@ -39,6 +43,10 @@ export const catalogChapters = [
   {
     id: 'chapter-2',
     title: 'Chapter 2',
+    galleryFiles: [
+      'curva-shoot0635-2.webp', 'curva-shoot4420.webp', 'curva-shoot9004-2.webp', 'curva-shoot1682.webp',
+      'curva-shoot0570.webp', 'curva-shoot3804-2.webp', 'curva-shoot4422.webp', 'curva-shoot3750.webp',
+    ],
     feature: ["/catalog-assets/chapter-2/curva-shoot3803-3.webp", 1440, 960, "Close-up of the football print on Il Controllo with a leather jacket and jeans"],
     products: [
       {
@@ -69,6 +77,12 @@ export const catalogChapters = [
   {
     id: 'chapter-3',
     title: 'Chapter 3',
+    galleryFiles: [
+      'curva-shoot-part24017.webp', 'curva-shoot4165.webp', 'curva-shoot-part24024.webp',
+      'curva-shoot-part27785.webp', 'curva-shoot7323.webp', 'curva-shoot-part24608.webp',
+      'curva-shoot-part29857.webp', 'img-9969-copy.webp', 'curva-shoot-part21928.webp',
+      'curva-shoot6272.webp',
+    ],
     feature: ["/catalog-assets/chapter-3/img-9975-copy.webp", 1440, 960, "Nadal Orange and Dusty Rose draped over books beside flowers"],
     products: [
       {
@@ -120,6 +134,51 @@ export const catalogChapters = [
       ["/catalog-assets/chapter-3/curva-shoot-part24033.webp", 720, 1080, "A model leans forward against a pink studio backdrop in Nadal Orange"],
       ["/catalog-assets/chapter-3/curva-shoot-part27789.webp", 720, 1080, "A model adjusts his leather jacket to show Dusty Rose"],
       ["/catalog-assets/chapter-3/curva-shoot-part27787.webp", 720, 1080, "Full-length portrait of Dusty Rose with the jacket held open"],
+    ],
+  },
+  {
+    id: 'chapter-4',
+    title: 'Chapter 4',
+    galleryFiles: [
+      'chapter-4-9029-04.webp', 'chapter-4-9029-08.webp', 'chapter-4-2283-03.webp', 'chapter-4-2283-05.webp', 'chapter-4-2283-11.webp',
+      'chapter-4-2283-14.webp', 'chapter-4-2283-16.webp', 'chapter-4-2283-17.webp', 'chapter-4-2283-24.webp', 'chapter-4-2283-25.webp',
+      'chapter-4-2283-26.webp', 'chapter-4-2283-27.webp', 'chapter-4-2283-28.webp', 'chapter-4-2283-29.webp', 'chapter-4-2283-32.webp',
+      'chapter-4-2283-36.webp', 'chapter-4-9029-05.webp', 'chapter-4-9029-09.webp', 'chapter-4-9029-11.webp',
+    ],
+    layout: 3,
+    feature: ["/catalog-assets/chapter-4/chapter-4-2283-20.webp", 1440, 960, "Il Ferro and Il Capitano worn together beside a street railing"],
+    products: [
+      {
+        id: 'il-ferro',
+        number: 'N?07',
+        spec: 'Black silk twill ? 16 momme ? Three-fold ? Self-tipped ? 150 cm',
+        photo: ["/catalog-assets/chapter-4/chapter-4-9029-04.webp", 960, 1440, ""],
+      },
+      {
+        id: 'il-capitano',
+        number: 'N?08',
+        spec: 'Burgundy silk twill ? 16 momme ? Three-fold ? Self-tipped ? 150 cm',
+        photo: ["/catalog-assets/chapter-4/chapter-4-9029-08.webp", 960, 1440, ""],
+      },
+    ],
+    photos: [
+      ["/catalog-assets/chapter-4/chapter-4-2283-25.webp", 1280, 849, "Il Capitano with a dark jacket on a scooter"],
+      ["/catalog-assets/chapter-4/chapter-4-9029-05.webp", 1084, 1080, "Il Ferro worn while skateboarding in front of a shutter"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-29.webp", 1280, 849, "Full-length portrait of Il Capitano beside a stone wall"],
+      ["/catalog-assets/chapter-4/chapter-4-9029-11.webp", 1084, 1080, "Il Ferro and Il Capitano with a green scooter"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-03.webp", 1280, 849, "Side portrait of Il Capitano on a city street"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-05.webp", 1280, 849, "Il Capitano against a stone balustrade in sunlight"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-11.webp", 1280, 849, "The Il Capitano knot and Il Ferro styled with a gray jacket"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-14.webp", 1280, 849, "Il Ferro and Il Capitano styled outdoors beside a dog"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-16.webp", 1280, 849, "Il Ferro with a gray blazer and sunglasses beside a shutter"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-17.webp", 1280, 849, "Il Ferro in a full-length portrait in front of a shutter"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-24.webp", 1280, 849, "Il Capitano and a dark blazer against a stone wall"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-26.webp", 1280, 849, "Il Ferro and Il Capitano standing together on a city street"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-27.webp", 1280, 849, "Side portrait of Il Capitano and Il Ferro together"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-28.webp", 1280, 849, "Il Capitano and Il Ferro with sunglasses beside a pale wall"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-32.webp", 1280, 849, "Il Capitano and Il Ferro looking across the street"],
+      ["/catalog-assets/chapter-4/chapter-4-2283-36.webp", 1280, 849, "Il Ferro in the foreground beside Il Capitano"],
+      ["/catalog-assets/chapter-4/chapter-4-9029-09.webp", 1084, 1080, "Il Ferro and Il Capitano walking beside a railing"],
     ],
   },
 ];

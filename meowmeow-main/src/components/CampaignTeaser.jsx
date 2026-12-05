@@ -57,49 +57,46 @@ export function CampaignTeaser() {
         <div className="campaign-teaser-images">
           <figure className="campaign-plate" data-reveal="">
             <div className="campaign-frame">
-              <img
-                src="/campaign-assets/plate-14.webp"
-                width="1000"
-                height="1500"
-                alt="Model wearing Il Controllo with a black jacket and white shirt"
-                decoding="async"
-                loading="lazy"
-              />
+              <video
+                aria-label="Chapter 4 campaign film"
+                autoPlay
+                controls
+                muted
+                loop
+                playsInline
+                poster="/campaign-assets/chapter-4-poster.webp"
+              >
+                <source src="/campaign-assets/chapter-4.mp4" type="video/mp4" />
+              </video>
             </div>
-            <figcaption>Il Controllo</figcaption>
+            <figcaption>Chapter 4 film</figcaption>
           </figure>
           <figure className="campaign-plate" data-reveal="">
             <div className="campaign-frame">
               <img
-                src="/campaign-assets/plate-22.webp"
-                width="1000"
-                height="1500"
-                alt="Model wearing the orange La Battuta tie with a blue jacket"
+                src="/catalog-assets/chapter-4/chapter-4-9029-08.webp"
+                width="960"
+                height="1440"
+                alt="Model wearing Il Capitano with a white shirt and dark blazer in front of a painted shutter"
                 decoding="async"
                 loading="lazy"
               />
             </div>
-            <figcaption>La Battuta</figcaption>
+            <figcaption>Il Capitano</figcaption>
           </figure>
         </div>
       </div>
       <figure className="campaign-plate campaign-feature" data-reveal="">
         <div className="campaign-frame campaign-feature-media">
           <img
-            src="/campaign-assets/plate-02.webp"
-            width="1500"
-            height="1000"
-            alt="Close-up of the red Il Ritmo tie against a black football jersey"
+            src="/campaign-assets/campaign-feature.webp"
+            width="2000"
+            height="1326"
+            alt="Two models in sunglasses on a city street, one wearing a burgundy tie with a white shirt and black jacket"
             decoding="async"
             loading="lazy"
           />
         </div>
-        <figcaption className="campaign-feature-caption">
-          <p className="campaign-feature-title">Il Ritmo</p>
-          <a className="campaign-link campaign-label" href="/catalog#il-ritmo">
-            Explore Il Ritmo
-          </a>
-        </figcaption>
       </figure>
       <div className="campaign-chapter-preview">
         <div className="campaign-preview-heading">

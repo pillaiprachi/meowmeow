@@ -1,6 +1,6 @@
 import {Fragment, useLayoutEffect, useRef, useState} from 'react';
 import {useBag} from '../shop/Bag';
-import {bagCount, bagSubtotal, fmt, lineTotal, PRODUCTS, SHOP} from '../shop/store';
+import {bagCount, bagSubtotal, fmt, lineTotal, PRODUCTS, SHOP, specText, tieLabel} from '../shop/store';
 import {countries, countryName, ratesFor, shippingCost, validatedFields, validationMessage, zipInputMode, zoneOf} from '../shop/checkout';
 
 const shippingLabel = cost => cost === 0 ? 'Free' : fmt(cost);
@@ -27,7 +27,7 @@ function OrderSummary({lines, subtotal, shipping, total}) {
           return (
             <li key={id}>
               <img src={tie.img} alt="" width="56" height="72" />
-              <span>{tie.n} {tie.name}<small>{tie.spec} · Qty {qty}</small></span>
+              <span>{tieLabel(tie)}<small>{specText(tie)} · Qty {qty}</small></span>
               <span>{tie.price === null ? 'Price pending' : fmt(lineTotal(tie, qty))}</span>
             </li>
           );

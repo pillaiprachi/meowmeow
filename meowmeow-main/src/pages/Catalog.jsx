@@ -1,11 +1,11 @@
 import {Fragment, useLayoutEffect, useRef, useState} from 'react';
-import {ArchiveGallery} from '../components/ArchiveGallery';
+import {ArchiveGallery, getChapterGalleryPhotos} from '../components/ArchiveGallery';
 import {ArchiveImage} from '../components/ArchiveImage';
 import {ArchiveOverlay} from '../components/ArchiveOverlay';
 import {mountArchive} from '../motion/archive';
 import {ProductMediaGallery} from '../shop/ProductMediaGallery';
 import {TiePurchase} from '../shop/TiePurchase';
-import {fmt, PRODUCTS} from '../shop/store';
+import {fmt, PRODUCTS, specText} from '../shop/store';
 import {catalogChapters} from './catalog-chapters';
 
 const priceText = tie => tie.price === null ? 'Price pending' : fmt(tie.price);
@@ -38,16 +38,16 @@ function CatalogProduct({product: {id, legacyAnchor, photo}, first, onSelect}) {
 }
 
 function CatalogChapter({chapter, index, onGallery, onSelect}) {
-  const {id, title, feature, products, photos} = chapter;
+  const {id, title, feature, products, layout = index % 3 + 1} = chapter;
   const first = index === 0;
 
   return (
-    <section className={`archive-chapter archive-chapter--${index % 3 + 1}`} id={id} aria-labelledby={`${id}-title`}>
+    <section className={`archive-chapter archive-chapter--${layout}`} id={id} aria-labelledby={`${id}-title`}>
       <header className="archive-chapter-head">
         <h2 className="archive-chapter-title" id={`${id}-title`}><span>{title}</span></h2>
         <div className="archive-chapter-tools">
           <button type="button" className="archive-gallery-trigger" onClick={event => onGallery(event, chapter)} aria-haspopup="dialog">
-            <span>View chapter gallery <small>{photos.length + products.length + 1} photographs</small></span>
+            <span>View chapter gallery <small>{getChapterGalleryPhotos(chapter).length} photographs</small></span>
             <span className="archive-gallery-icon" aria-hidden="true">↗</span>
           </button>
         </div>
@@ -89,7 +89,7 @@ function ChapterMorph({from, to, index}) {
 
 function ArchiveProductDetail({id, ...overlay}) {
   const tie = PRODUCTS[id];
-  const {photo} = catalogProducts.get(id);
+  const {photo, number = tie.n, spec = specText(tie)} = catalogProducts.get(id);
   return (
     <ArchiveOverlay kind="product" titleId="archive-product-title" photo={photo} {...overlay}>
       <div className="archive-detail">
@@ -99,13 +99,13 @@ function ArchiveProductDetail({id, ...overlay}) {
         </div>
         <div className="archive-detail-copy">
           <div data-archive-enter="">
-            <p className="archive-label">{tie.n}</p>
+            {number && <p className="archive-label">{number}</p>}
             <h2 id="archive-product-title">{tie.name}</h2>
             <p className="archive-detail-price">{priceText(tie)}</p>
           </div>
           <div className="archive-detail-spec" data-archive-enter="">
             <img src={tie.img} alt={`${tie.name}, product view`} width="72" height="98" />
-            <p>{tie.spec}</p>
+            <p>{spec}</p>
           </div>
           <div className="archive-detail-purchase" data-archive-enter=""><TiePurchase id={id} /></div>
         </div>

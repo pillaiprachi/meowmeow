@@ -5,8 +5,8 @@ import {build, context} from 'esbuild';
 import {routes} from '../src/routes.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const output = join(root, 'dist');
 const serving = process.argv.includes('--serve');
+const output = join(root, serving ? 'dist-dev' : 'dist');
 
 if (dirname(output) !== root) throw new Error('Build output must be inside the project.');
 await rm(output, {recursive: true, force: true});

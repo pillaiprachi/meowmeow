@@ -75,7 +75,7 @@
 .campaign-teaser-images .campaign-frame { aspect-ratio: 2 / 3; }
 .campaign-frame { position: relative; overflow: hidden; background: var(--paper-shade); }
 .campaign-frame img { display: block; width: 100%; height: auto; }
-.campaign-teaser-images img { height: 100%; object-fit: cover; }
+.campaign-teaser-images :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .campaign-plate figcaption {
   margin-top: 10px;
   font-size: .8125rem;
@@ -85,27 +85,9 @@
 
 .campaign-feature { position: relative; isolation: isolate; }
 .campaign-feature-media { aspect-ratio: 2.24; }
-.campaign-feature-media img { height: 100%; object-fit: cover; object-position: 50% 56%; }
-.campaign-feature-media::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(20deg, #17130f 0%, #17130f88 24%, transparent 61%);
-}
+.campaign-feature-media img { height: 100%; object-fit: cover; object-position: 50% 30%; }
 
-.campaign-feature .campaign-feature-caption {
-  position: absolute;
-  z-index: 2;
-  inset: auto auto 12% clamp(18px, 5vw, 80px);
-  color: var(--paper);
-  margin: 0;
-}
-
-.campaign-feature-caption .campaign-link:hover { color: #dfd2ba; }
-
-.campaign-feature-title, .campaign-preview-title {
+.campaign-preview-title {
   font: 400 clamp(2.8rem, 5.8vw, 6.8rem)/.94 var(--font-sans);
   letter-spacing: -.035em;
 }
@@ -176,10 +158,6 @@
 
   .campaign-motion .campaign-feature-media img {
     transform: translate3d(0, calc(var(--travel, 0) * 9%), 0) scale(calc(1.27 - var(--travel, 0) * .047));
-  }
-
-  .campaign-motion .campaign-feature-caption {
-    translate: 0 calc(var(--travel, 0) * -24px);
   }
 
   .campaign-motion .campaign-feature-media {
@@ -269,8 +247,7 @@
 @media (max-width: 760px) {
   .campaign-teaser .campaign-title-line { display: inline-block; vertical-align: bottom; }
   .campaign-feature-media { aspect-ratio: 1.13; }
-  .campaign-feature-media img { object-position: 53% 58%; }
-  .campaign-feature .campaign-feature-caption { bottom: 10%; }
+  .campaign-feature-media img { object-position: 60% 30%; }
   .campaign-preview-heading { flex-wrap: wrap; }
   .campaign-rail {
     grid-template-columns: none;

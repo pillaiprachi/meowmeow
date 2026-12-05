@@ -1,5 +1,5 @@
 import {createContext, useCallback, useContext, useRef, useSyncExternalStore} from 'react';
-import {bag, bagCount, bagSubtotal, fmt, lineTotal, MAX_QTY, PRODUCTS} from './store';
+import {bag, bagCount, bagSubtotal, fmt, lineTotal, MAX_QTY, PRODUCTS, specText} from './store';
 
 const OpenBag = createContext(null);
 export const useOpenBag = () => useContext(OpenBag);
@@ -66,8 +66,8 @@ function BagLine({id, qty, focusClose}) {
     <li className="bag-line" data-id={id}>
       <img src={item.img} alt="" width="72" height="96" loading="lazy" />
       <div className="bag-line-body">
-        <p className="bag-line-name"><span>{item.n}</span> {item.name}</p>
-        <p className="bag-line-spec">{item.spec}</p>
+        <p className="bag-line-name">{item.n && <><span>{item.n}</span> </>}{item.name}</p>
+        <p className="bag-line-spec">{specText(item)}</p>
         <div className="qty" role="group" aria-label={`Quantity of ${item.name}`}>
           <button type="button" data-act="dec" aria-label={`Remove one ${item.name}`} onClick={() => change(qty - 1)}>−</button>
           <output aria-live="polite">{qty}</output>

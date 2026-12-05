@@ -1,9 +1,7 @@
 import {useLayoutEffect, useRef, useState} from 'react';
 import {mountHero} from '../motion/hero';
-import {PRODUCTS} from '../shop/store';
 
 const stageTitles = [<>SILK<em>IN MOTION</em></>, 'SHAPE', 'PRINT', 'LA CORSA'];
-const sequence = ['SILK', '→ SHAPE', '→ PRINT', '→ THE TIE'];
 
 export function Hero() {
   const section = useRef(null);
@@ -41,7 +39,7 @@ export function Hero() {
     <section id="hero" ref={section} className={still ? 'hero-static' : opening ? 'silk-opening' : undefined}>
       <div className="stk">
         {still ? (
-          <img className="hero-still" src={PRODUCTS['la-corsa'].img} alt="La Corsa, an olive-green silk tie printed with Ronaldo running on a football pitch" />
+          <img className="hero-still" src="/helix-assets/la-corsa-blade.webp" alt="La Corsa, an olive-green silk tie printed with Ronaldo running on a football pitch" />
         ) : (
           <canvas id="cv" ref={canvas} role="img" aria-label="Olive-green silk becoming the La Corsa tie" />
         )}
@@ -54,10 +52,7 @@ export function Hero() {
           ))}
         </div>
         <div className="R" style={{opacity: opening ? 1 : 0}}>A TIE<br />A STORY<br />A CANVAS</div>
-        <ol className="seq">
-          {sequence.map((label, index) => <li key={label} className={index <= stage ? 'on' : undefined}>{label}</li>)}
-          <li style={{marginLeft: 'auto', opacity: .6}}>SCROLL</li>
-        </ol>
+        <span className="hero-scroll">SCROLL</span>
       </div>
     </section>
   );

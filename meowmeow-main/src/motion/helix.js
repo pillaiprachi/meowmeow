@@ -1,278 +1,249 @@
 import {gsap} from 'gsap';
-import {ScrollTrigger} from 'gsap/ScrollTrigger';
 
-gsap.registerPlugin(ScrollTrigger);
-
-const mod = (value, size) => ((value % size) + size) % size;
-const smooth = (start, end, value) => {
-  const t = gsap.utils.clamp(0, 1, (value - start) / (end - start));
+const mix = (a, b, t) => a + (b - a) * t;
+function phase(y, a, b) {
+  const t = Math.max(0, Math.min(1, (y - a) / (b - a)));
   return t * t * (3 - 2 * t);
-};
+}
 
-export function mountHelix(section, {ties, onSettle, onMove, onInspect}) {
+// The hero tie forms from the opening silk and stays at the centre of the lineup.
+const HERO_TIE = 'la-corsa';
+// The spiral opens on this tie when there is no saved turn.
+const FIRST_TURN = 'il-controllo';
+// Per-tie flight from the lineup into the spiral: release is the share of the approach
+// before the tie leaves the row, lane the height of its arc. Neighbours in the lineup
+// use different values so blades crossing in x take different vertical paths.
+const flights = {
+  'l-istante': {release: .16, lane: -.10},
+  'il-capitano': {release: .05, lane: .14},
+  'il-controllo': {release: .24, lane: .10},
+  'la-corsa': {release: .07, lane: -.20},
+  'il-ritmo': {release: .11, lane: -.08},
+  'nadal-orange': {release: .21, lane: .05},
+  'il-ferro': {release: .19, lane: -.24},
+  'dusty-rose': {release: .09, lane: -.15}
+};
+const flightFor = (id, i) => flights[id] ?? {release: .07 + (i * .618 % 1) * .17, lane: (i * .382 % 1 - .6) * .3};
+
+// Lineup x for each tie, as a share of the viewport width. The hero tie holds the centre.
+// The others keep collection order, the first half on its left and the rest on its right.
+function lineup(ties) {
+  const others = ties.map((tie, i) => i).filter(i => ties[i].id !== HERO_TIE);
+  const leftCount = Math.floor(others.length / 2), rightCount = others.length - leftCount;
+  const x = new Array(ties.length).fill(.5);
+  others.forEach((tie, slot) => {
+    x[tie] = slot < leftCount ? .5 - (leftCount - slot) * (.5 - .12) / leftCount
+      : .5 + (slot - leftCount + 1) * (.90 - .5) / rightCount;
+  });
+  return x;
+}
+
+export function mountHelix(section, {ties, onSettle, onInspect}) {
+  const rowX = lineup(ties);
+  const flight = ties.map(({id}, i) => flightFor(id, i));
   const stage = section.querySelector('.hx-stage');
-  const items = [...section.querySelectorAll('.hx-tie')];
-  const floats = [...section.querySelectorAll('.hx-float')];
-  const count = ties.length, total = items.length;
-  // Two full turns: every slot has a twin exactly one turn above or below it.
-  const perTurn = total / 2, step = Math.PI * 2 / perTurn;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hero = document.querySelector('#hero');
+  const view = hero.querySelector('.stk');
+  const row = document.querySelector('#row');
+  const rw = row.parentElement;
+  const pieces = [...section.querySelectorAll('.hx-tie')].map(node => ({
+    node, canvas: node.querySelector('canvas'), img: node.querySelector('img'),
+    hanger: row.querySelector(`[data-id="${node.dataset.id}"]`)
+  }));
+  const header = document.getElementById('nav');
   const listeners = new AbortController();
   const {signal} = listeners;
-  const state = {pos: 0, intro: 0, focus: 0};
-  let width = 0, height = 0, radiusX = 0, radiusZ = 0, rise = 0;
-  let travel = null, goal = 0, open = false, started = false, queued = 0;
-  let lastPos = 0, lastTime = performance.now(), drag = null, dragged = false;
-
-  const frontSlot = () => mod(Math.round(state.pos), total);
-  // Signed distance of a slot from the front, wrapped so the helix is symmetrical about the centre.
-  const offsetOf = slot => mod(slot - state.pos + total / 2, total) - total / 2;
-  const moving = () => Boolean(travel?.isActive());
-
-  function render() {
-    const now = performance.now();
-    const velocity = (state.pos - lastPos) / Math.max(.008, (now - lastTime) / 1000);
-    lastPos = state.pos;
-    lastTime = now;
-    // Ties swing slightly against the direction of travel, like cloth on a turning stand.
-    const lean = reduced ? 0 : gsap.utils.clamp(-8, 8, -velocity * 2.4);
-    const entering = 1 - state.intro;
-    const rx = radiusX * (1 + entering * 1.3), rz = radiusZ * (1 + entering * 1.3);
-    items.forEach((item, slot) => {
-      const offset = offsetOf(slot), distance = Math.abs(offset);
-      const angle = offset * step;
-      const x = Math.sin(angle) * rx;
-      const z = (Math.cos(angle) - 1) * rz;
-      const y = offset * rise * (1 + entering);
-      // Face outward from the ellipse, so ties turn edge-on as they reach the sides.
-      const facing = Math.atan2(rz * Math.sin(angle), rx * Math.cos(angle));
-      const arrival = smooth(0, 1, state.intro * 1.6 - distance / total);
-      const fade = 1 - smooth(perTurn * .55, total / 2, distance);
-
-      const nearFront = Math.max(0, 1 - distance);
-      const opacity = arrival * fade * (1 - state.focus * .72 * (1 - nearFront));
-
-      // The tie's image is brighter when it is facing the viewer, and dimmer when edge-on.// Individual gravity-inspired movement for each tie
-const phase = slot * 1.37;
-const time = now * 0.001;
-
-const idleSway = reduced
-  ? 0
-  : Math.sin(time * 0.85 + phase) * 1.1;
-
-const secondarySway = reduced
-  ? 0
-  : Math.sin(time * 0.48 + phase * 1.6) * 0.65;
-
-// Fabric trails slightly behind the direction of movement
-const inertia = reduced
-  ? 0
-  : gsap.utils.clamp(-2.5, 2.5, -velocity * 0.65);
-
-const naturalRotation = idleSway + secondarySway + inertia;
-
-      item.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,${z.toFixed(2)}px) ` +
-      `rotateY(${facing.toFixed(4)}rad) ` +
-       `rotateZ(${(lean * (.5 + .5 * nearFront) + naturalRotation).toFixed(2)}deg)`;
-      item.style.opacity = opacity.toFixed(3);
-      item.style.visibility = opacity < .01 ? 'hidden' : '';
-      item.style.filter = `brightness(${(.6 + .4 * Math.max(0, Math.cos(angle))).toFixed(3)})`;
-      item.classList.toggle('is-front', distance < .5);
-    });
-  }
-
-  function requestRender() {
-    if (!queued) queued = requestAnimationFrame(() => {queued = 0; render()});
-  }
+  const savedTurn = sessionStorage.getItem('curva-spiral-turn');
+  const restored = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  const turn = {index: restored && savedTurn !== null && Number.isFinite(Number(savedTurn)) ? Number(savedTurn)
+    : Math.max(0, ties.findIndex(({id}) => id === FIRST_TURN))};
+  window.addEventListener('pagehide', () => {
+    sessionStorage.setItem('curva-spiral-turn', String(turn.index));
+  }, {signal});
+  let seated;
+  let geometry, measureFrame, destination = turn.index, interactive = false, drag, clickStart;
+  const selected = () => ((Math.round(turn.index) % ties.length) + ties.length) % ties.length;
 
   function measure() {
-    width = stage.clientWidth;
-    height = stage.clientHeight;
-    if (!width || !height) return;
-    const narrow = width < 760;
-    const tieHeight = Math.min(height * (narrow ? .48 : .56), 500);
-    radiusX = Math.min(width * (narrow ? .38 : .33), 580);
-    radiusZ = radiusX * .6;
-    rise = tieHeight * .1;
-    stage.style.setProperty('--tie-h', `${tieHeight}px`);
-    stage.style.setProperty('--float-w', `${narrow ? width * .3 : gsap.utils.clamp(130, 240, width * .15)}px`);
+    const h = view.clientHeight, w = view.clientWidth;
+    const rack = row.getBoundingClientRect(), spiral = stage.getBoundingClientRect();
+    const heroTop = hero.getBoundingClientRect().top + scrollY;
+    const travel = hero.offsetHeight - h;
+    const rackTop = rack.top + scrollY;
+    const formed = Number(hero.style.getPropertyValue('--formed-height')) || h * .7;
+    const fit = Math.min(1, rw.clientWidth / row.offsetWidth);
+    const landingTop = (h - row.clientHeight * fit) * .78;
+    geometry = {h, w, formed, headerHeight: header.offsetHeight, fit, rackLeft: rw.getBoundingClientRect().left, rackTop, height: row.clientHeight,
+      start: heroTop + travel * .72, aligned: heroTop + travel * .94,
+      spiral: spiral.top + scrollY + spiral.height / 2 - h / 2,
+      end: Math.floor(Math.min(rackTop - landingTop, row.closest('#rack').getBoundingClientRect().top + scrollY)) - 2};
+    const fitted = geometry.fit < 1;
+    rw.classList.toggle('fitted-rack', fitted);
+    rw.style.setProperty('--fitted-height', geometry.height * geometry.fit + 'px');
+    row.style.transform = fitted ? `scale(${geometry.fit})` : '';
+    for (const p of pieces) {
+      const style = getComputedStyle(p.hanger);
+      p.slot = parseFloat(style.getPropertyValue('--rest-slot'));
+      p.left = parseFloat(style.getPropertyValue('--image-left'));
+      p.right = p.left + (p.img.naturalWidth / (p.img.naturalHeight || 1)) * geometry.height;
+      p.img.style.left = p.left + 'px';
+      p.bladeTop = 18 + geometry.height * .02;
+      p.bladeHeight = geometry.height * .97;
+      p.img.style.height = geometry.height + 'px';
+    }
+    captureBlades();
     render();
-    if (open) showDetails(true);
   }
 
-  function start() {
-    if (started) return;
-    started = true;
-    if (reduced) {
-      state.intro = 1;
-      render();
-      settle();
-      return;
-    }
-    // The ties sweep in around a wide ellipse and tighten onto the helix.
-    state.pos = -perTurn * .75;
-    goal = 0;
-    travel = gsap.to(state, {pos: 0, intro: 1, duration: 2.4, ease: 'power3.out', onUpdate: requestRender, onComplete: settle});
+  function captureBlades() {
+    row.dispatchEvent(new CustomEvent('captureblades', {detail(id, source, left, right, ratio, slot, top, bottom) {
+      const p = pieces.find(entry => entry.node.dataset.id === id);
+      const width = right - left;
+      p.canvas.width = Math.ceil(width * ratio);
+      p.canvas.height = source.height;
+      p.canvas.getContext('2d').drawImage(source, left * ratio, 0, width * ratio, source.height,
+        0, 0, p.canvas.width, source.height);
+      Object.assign(p.canvas.style, {left: (left - slot) + 'px', width: width + 'px', height: source.style.height});
+      p.left = left - slot;
+      p.right = right - slot;
+      p.img.hidden = true;
+      p.slot = slot;
+      p.bladeTop = top;
+      p.bladeHeight = bottom - top;
+    }}));
   }
 
-  function finishIntro() {
-    started = true;
-    if (state.intro < 1) {
-      gsap.to(state, {intro: 1, duration: reduced ? 0 : .5, ease: 'power2.out', overwrite: 'auto', onUpdate: requestRender});
+  function render() {
+    const {w,h,formed,fit,headerHeight,start,aligned,spiral,end,rackTop,height,rackLeft} = geometry;
+    const y = scrollY;
+    const rise = phase(y,start,aligned);
+    const approach = (y - aligned) / (spiral - aligned);
+    const exit = phase(y,spiral,end);
+    const active = y > start && y < end;
+    const rackHidden = y < end;
+    row.classList.toggle('in-flight', rackHidden);
+    if (seated && rackHidden) row.dispatchEvent(new Event('clothexit'));
+    if (seated === false && !rackHidden) row.dispatchEvent(new Event('clothseated'));
+    seated = !rackHidden;
+    section.classList.toggle('in-flight',active);
+    interactive = active && approach > .78 && exit < .15;
+    section.classList.toggle('is-open',interactive);
+    const heroArt = hero.querySelector('#cv,.hero-still');
+    const blend = phase(y,start,start + (aligned-start)*.28);
+    const labelOpacity = 1 - phase(rise, .22, .72);
+    view.style.setProperty('--hero-label-opacity', labelOpacity);
+    view.classList.toggle('ties-aligned', labelOpacity === 0);
+    const rowHeight = Math.min(h * .47,w * .30);
+    const dropProgress = Math.max(0, approach + .13);
+    const rowTop = Math.max(h * .42, h * .56 - rowHeight / 2);
+    const dropRoom = Math.min(.14 * h, .96 * h - rowTop - rowHeight);
+    const descend = dropRoom * (1 - Math.exp(-5 * dropProgress ** 2));
+    const greenTop = mix((h-formed)/2,rowTop,rise) + descend;
+    const greenHeight = mix(formed,rowHeight,rise);
+    if (heroArt) {
+      heroArt.style.opacity = 1-blend;
+      heroArt.style.transformOrigin = '50% 50%';
+      if (heroArt.id === 'cv') heroArt.style.transform = y > start ?
+        `translateY(${greenTop + greenHeight/2 - h/2}px) scale(${greenHeight/formed})` : '';
     }
-  }
+    if (!active) return;
+    pieces.forEach((p,i) => {
+      // Release the blades in waves. Neighbours crossing in x take different
+      // vertical arcs while the entire row retains its shared downward velocity.
+      const {release, lane: laneShare} = flight[i];
+      const entry = phase(approach, release, 1);
+      const arc = 16 * entry ** 2 * (1 - entry) ** 2;
 
-  function moveTo(target) {
-    finishIntro();
-    hideDetails();
-    travel?.kill();
-    goal = target;
-    const distance = Math.abs(target - state.pos);
-    if (distance < .001) {
-      settle();
-      return;
-    }
-    travel = gsap.to(state, {
-      pos: target,
-      duration: reduced ? 0 : Math.min(1.7, .6 + distance * .14),
-      ease: 'power3.inOut',
-      onUpdate: requestRender,
-      onComplete: settle
+      const green = ties[i].id === HERO_TIE;
+      const orbit = (i - turn.index) * Math.PI * 2 / pieces.length + (y - spiral) / h * .85 + .26;
+      // Open the rotating helix into a fan in rack order before contact.
+      const fan = (i / (pieces.length - 1) - .5) * Math.PI * .80;
+      const atSpiral = (i - turn.index) * Math.PI * 2 / pieces.length;
+      const nearestFan = fan + Math.round((atSpiral - fan) / (2 * Math.PI)) * 2 * Math.PI;
+      const theta = mix(orbit, nearestFan, exit);
+      const depth = Math.cos(theta);
+      const perspective = 1 / (1 - .23 * depth);
+      const coilHeight = Math.min(h * .30, w * .47) * perspective;
+      const coilX = w * (.50 + .32 * Math.sin(theta) * perspective);
+      const pitch = (i / (pieces.length - 1) - .5) * Math.min(h * .29, w * .57);
+      const coilY = h * .45 + pitch + h * .105 * depth * perspective;
+      const slotX = rackLeft + p.slot * fit;
+      const fromY = green ? greenTop : mix(h*1.08,rowTop,rise)+descend;
+      // Approach the moving rail gently. Its full viewport velocity is
+      // inherited only at contact, so distant slots never pull a tie below the fold.
+      const railY = rackTop - end + (end-y)*exit**4;
+      const margin = h * .035;
+      const coilTop = Math.max(headerHeight + margin,
+        Math.min(h * .81 - coilHeight, coilY - coilHeight / 2));
+      const bladeHeight = mix(green ? greenHeight : rowHeight, coilHeight, entry);
+      const baseTop = mix(fromY, coilTop, entry);
+      const lane = laneShare * h;
+      const lift = Math.max(Math.min(0, headerHeight + margin - baseTop),
+        Math.min(lane, Math.max(0, h - margin - bladeHeight - baseTop)));
+      const travelScale = bladeHeight / p.bladeHeight;
+      const top = mix(baseTop + lift * arc - p.bladeTop * travelScale, railY, exit);
+      const scale = mix(travelScale, fit, exit);
+      const angle = entry*(1-exit)*Math.sin(theta);
+      // Allow for the offset between each blade and its hanger.
+      const inset = w * .025;
+      const left = inset - p.left * scale;
+      const right = w - inset - p.right * scale;
+      const freeX = mix(w * rowX[i], coilX, entry);
+      const x = mix(Math.min(right, Math.max(left, freeX)), slotX, exit);
+      const node = p.node.style;
+      node.filter = `brightness(${1 - entry * (1-exit) * (1-depth) * .085})`;
+      node.transform = `translate3d(${x}px,${top}px,0) rotate(${angle*7}deg) scale(${scale})`;
+      node.opacity = green ? blend : 1;
+      node.zIndex = Math.round(100 + depth*50);
     });
   }
-
-  function shift(by) {
-    moveTo((moving() ? goal : Math.round(state.pos)) + by);
+  function scheduleMeasure() {
+    cancelAnimationFrame(measureFrame);
+    measureFrame = requestAnimationFrame(measure);
   }
-
-  function goToSlot(slot) {
-    moveTo(Math.round(state.pos + offsetOf(slot)));
-  }
-
   function settle() {
+    onSettle(selected());
+  }
+  function shift(by) {
+    destination += by;
+    gsap.to(turn,{index:destination,duration:matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .65,overwrite:true,onUpdate:render,onComplete:settle});
+  }
+  stage.addEventListener('keydown',e => {
+    if (e.key === 'Enter') onInspect(selected(),stage);
+    if (['ArrowLeft','ArrowRight'].includes(e.key)) {e.preventDefault();shift(e.key === 'ArrowRight'?1:-1);}
+  },{signal});
+  stage.addEventListener('pointerdown',e => {drag=clickStart=e.clientX;},{signal});
+  stage.addEventListener('pointerup',e => {
+    if (drag != null && Math.abs(e.clientX-drag)>25) shift(Math.sign(drag-e.clientX));
+    drag=null;
+  },{signal});
+  stage.addEventListener('click',event => {
+    if (!interactive || Math.abs(event.clientX-clickStart)>6 || event.target.closest('button')) return;
+    const hit = pieces.map((piece,index) => ({piece,index})).sort((a,b) =>
+      Number(b.piece.node.style.zIndex) - Number(a.piece.node.style.zIndex)).find(({piece}) => {
+      const rect = (piece.img.hidden ? piece.canvas : piece.img).getBoundingClientRect();
+      return event.clientX >= rect.left && event.clientX <= rect.right &&
+        event.clientY >= rect.top && event.clientY <= rect.bottom;
+    });
+    if (!hit) return;
+    if (hit.index === selected()) onInspect(hit.index,stage);
+    else shift(hit.index-selected());
+  },{signal});
+  function scroll() {
     render();
-    const index = frontSlot() % count;
-    showDetails(false);
-    onSettle(index);
   }
-
-  function showDetails(instant) {
-    const slot = frontSlot();
-    const tie = ties[slot % count];
-    const stageBox = stage.getBoundingClientRect(), tieBox = items[slot].getBoundingClientRect();
-    const floatWidth = floats[0].offsetWidth, floatHeight = floats[0].offsetHeight;
-    const centerX = width / 2, centerY = height / 2;
-    const spreadX = Math.min(width / 2 - floatWidth / 2 - 16, tieBox.width / 2 + floatWidth / 2 + width * .06);
-    const spreadY = tieBox.height * .2;
-    open = true;
-    section.classList.add('is-open');
-    gsap.to(state, {focus: 1, duration: instant || reduced ? 0 : .6, ease: 'power2.out', overwrite: 'auto', onUpdate: requestRender});
-    floats.forEach((float, end) => {
-      const sign = end ? 1 : -1;
-      const photo = tie.details[end];
-      float.style.backgroundImage = `url("${photo || tie.image}")`;
-      float.style.backgroundSize = photo ? 'cover' : '290% auto';
-      float.style.backgroundPosition = photo ? '50% 50%' : `50% ${end ? 93 : 7}%`;
-      // Opposite corners around the centre, so the composition stays point-symmetrical.
-      const rest = {x: centerX + sign * spreadX - floatWidth / 2, y: centerY + sign * spreadY - floatHeight / 2};
-      gsap.killTweensOf(float);
-      if (instant || reduced) {
-        gsap.set(float, {...rest, scale: 1, rotation: sign * -3, yPercent: 0, opacity: 1});
-        return;
-      }
-      // Each image leaves from its own end of the tie: one from the knot, one from the tip.
-      gsap.set(float, {
-        x: tieBox.left - stageBox.left + tieBox.width / 2 - floatWidth / 2,
-        y: tieBox.top - stageBox.top + tieBox.height * (end ? .9 : .1) - floatHeight / 2,
-        scale: .12, rotation: sign * 18, yPercent: 0, opacity: 0
-      });
-      const delay = .08 + end * .06;
-      // Different eases on x and y curve the path instead of a straight slide.
-      gsap.to(float, {x: rest.x, duration: 1, ease: 'power2.out', delay});
-      gsap.to(float, {y: rest.y, scale: 1, rotation: sign * -3, duration: 1, ease: 'power4.out', delay});
-      gsap.to(float, {opacity: 1, duration: .35, delay});
-      gsap.to(float, {yPercent: sign * 3, duration: 2.8, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: delay + 1});
-    });
-  }
-
-  function hideDetails() {
-    if (!open) return;
-    open = false;
-    section.classList.remove('is-open');
-    onMove();
-    gsap.to(state, {focus: 0, duration: reduced ? 0 : .35, ease: 'power2.out', overwrite: 'auto', onUpdate: requestRender});
-    floats.forEach((float, end) => {
-      gsap.killTweensOf(float);
-      gsap.to(float, {opacity: 0, scale: .4, rotation: (end ? 1 : -1) * 12, duration: reduced ? 0 : .3, ease: 'power2.in'});
-    });
-  }
-
-  items.forEach((item, slot) => item.addEventListener('click', () => {
-    if (dragged) return;
-    if (item.classList.contains('is-front') && !moving()) onInspect(slot % count, item);
-    else goToSlot(slot);
-  }, {signal}));
-
-  stage.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('.hx-caption')) return;
-    drag = {id: event.pointerId, x: event.clientX, pos: state.pos, last: event.clientX, time: event.timeStamp, velocity: 0};
-    dragged = false;
-  }, {signal});
-  stage.addEventListener('pointermove', event => {
-    if (!drag || event.pointerId !== drag.id) return;
-    if (!dragged) {
-      if (Math.abs(event.clientX - drag.x) < 6) return;
-      dragged = true;
-      stage.setPointerCapture(event.pointerId);
-      finishIntro();
-      travel?.kill();
-      hideDetails();
-      drag.pos = state.pos;
-      drag.x = drag.last = event.clientX;
-    }
-    const perItem = radiusX * step;
-    state.pos = drag.pos - (event.clientX - drag.x) / perItem;
-    const elapsed = Math.max(1, event.timeStamp - drag.time);
-    drag.velocity = (drag.last - event.clientX) / perItem / elapsed * 1000;
-    drag.last = event.clientX;
-    drag.time = event.timeStamp;
-    requestRender();
-  }, {signal});
-  const release = event => {
-    if (!drag || event.pointerId !== drag.id) return;
-    const {velocity} = drag;
-    drag = null;
-    // A flick carries on for up to three ties, then snaps to the nearest one.
-    if (dragged) moveTo(Math.round(state.pos + gsap.utils.clamp(-3, 3, velocity * .2)));
-  };
-  stage.addEventListener('pointerup', release, {signal});
-  stage.addEventListener('pointercancel', release, {signal});
-
-  stage.addEventListener('keydown', event => {
-    if (event.target !== stage) return;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      event.preventDefault();
-      shift(event.key === 'ArrowRight' ? 1 : -1);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      const slot = frontSlot();
-      onInspect(slot % count, items[slot]);
-    }
-  }, {signal});
-
-  const sizing = new ResizeObserver(measure);
-  sizing.observe(stage);
+  window.addEventListener('scroll',scroll,{signal,passive:true});
+  row.addEventListener('silkready',scheduleMeasure,{signal});
+  window.addEventListener('pageshow',scheduleMeasure,{signal});
+  const observer = new ResizeObserver(scheduleMeasure);
+  [hero,view,stage,row,rw].forEach(el=>observer.observe(el));
   measure();
-  const trigger = ScrollTrigger.create({trigger: section, start: 'top 70%', once: true, onEnter: start});
-
-  return {
-    shift,
-    dispose() {
-      listeners.abort();
-      sizing.disconnect();
-      trigger.kill();
-      cancelAnimationFrame(queued);
-      gsap.killTweensOf([state, ...floats]);
-    }
-  };
+  onSettle(selected());
+  return {shift,dispose() {
+    observer.disconnect();listeners.abort();gsap.killTweensOf(turn);
+    cancelAnimationFrame(measureFrame);
+    row.classList.remove('in-flight');
+    row.style.transform = '';
+    rw.classList.remove('fitted-rack');
+  }};
 }
